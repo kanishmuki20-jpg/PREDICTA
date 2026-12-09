@@ -7,6 +7,8 @@ import Sidebar from "./components/ui/Sidebar";
 import TaskCard from "./components/ui/TaskCard";
 import ForecastForm from "./components/ui/ForecastForm.jsx";
 import ErrorBoundary from "./components/ui/ErrorBoundary.jsx";
+import ActivityFeed from "./components/ui/ActivityFeed";
+import NotificationChat from "./components/ui/NotificationChat";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
@@ -56,6 +58,7 @@ function MainLayout() {
   );
 }
 
+// Dashboard
 function Dashboard() {
   const [showTask, setShowTask] = useState(false);
   const [forecast, setForecast] = useState(null);
@@ -126,10 +129,15 @@ function Dashboard() {
           status="Completed"
         />
       </div>
+
+      <ActivityFeed />
+
+      <NotificationChat />
     </main>
   );
 }
 
+// Forecast
 function Forecast() {
   return (
     <main className="flex-1 bg-gray-100 p-6">
@@ -141,6 +149,7 @@ function Forecast() {
   );
 }
 
+// Analytics
 function Analytics() {
   return (
     <main className="flex-1 p-6">
@@ -150,6 +159,7 @@ function Analytics() {
   );
 }
 
+// Reports
 function Reports() {
   return (
     <main className="flex-1 p-6">
@@ -159,6 +169,7 @@ function Reports() {
   );
 }
 
+// Settings
 function Settings() {
   return (
     <main className="flex-1 p-6">
@@ -168,6 +179,7 @@ function Settings() {
   );
 }
 
+// App
 function App() {
   return (
     <Routes>

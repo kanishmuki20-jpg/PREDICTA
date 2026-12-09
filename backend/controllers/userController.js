@@ -2,6 +2,7 @@
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import logger from "../utils/logger.js";
 
 // REGISTER USER
 export const registerUser = async (req, res, next) => {
@@ -30,6 +31,8 @@ export const registerUser = async (req, res, next) => {
             password: hashedPassword
         });
 
+        logger.info(`New user registered: ${user.email}`);
+
         res.status(201).json({
             success: true,
             message: "Registration successful",
@@ -41,6 +44,7 @@ export const registerUser = async (req, res, next) => {
         });
 
     } catch (error) {
+        logger.error(`Registration failed: ${error.message}`);
         next(error);
     }
 };
@@ -59,6 +63,8 @@ export const loginUser = async (req, res, next) => {
         const user = await User.findOne({ email });
 
         if (!user) {
+            logger.warn(`Login failed for email: ${email}`);
+
             return res.status(401).json({
                 message: "Invalid email or password"
             });
@@ -70,6 +76,8 @@ export const loginUser = async (req, res, next) => {
         );
 
         if (!isMatch) {
+            logger.warn(`Login failed for email: ${email}`);
+
             return res.status(401).json({
                 message: "Invalid email or password"
             });
@@ -99,12 +107,15 @@ export const loginUser = async (req, res, next) => {
             maxAge: 24 * 60 * 60 * 1000
         });
 
+        logger.info(`User logged in: ${user.email}`);
+
         res.status(200).json({
             success: true,
             message: "Login successful"
         });
 
     } catch (error) {
+        logger.error(`Login error: ${error.message}`);
         next(error);
     }
 };
@@ -127,6 +138,7 @@ export const getProfile = async (req, res, next) => {
         });
 
     } catch (error) {
+        logger.error(`Profile error: ${error.message}`);
         next(error);
     }
 };
@@ -138,6 +150,8 @@ export const logoutUser = (req, res) => {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax"
     });
+
+    logger.info("User logged out");
 
     res.status(200).json({
         success: true,
@@ -164,6 +178,8 @@ export const createUser = async (req, res, next) => {
             password: hashedPassword
         });
 
+        logger.info(`User created: ${user.email}`);
+
         res.status(201).json({
             message: "User created successfully",
             user: {
@@ -174,6 +190,7 @@ export const createUser = async (req, res, next) => {
         });
 
     } catch (error) {
+        logger.error(`Create user error: ${error.message}`);
         next(error);
     }
 };
@@ -182,8 +199,13 @@ export const createUser = async (req, res, next) => {
 export const getUsers = async (req, res, next) => {
     try {
         const users = await User.find().select("-password");
+
+        logger.info("All users fetched");
+
         res.status(200).json(users);
+
     } catch (error) {
+        logger.error(`Get users error: ${error.message}`);
         next(error);
     }
 };
@@ -203,6 +225,7 @@ export const getUserById = async (req, res, next) => {
         res.status(200).json(user);
 
     } catch (error) {
+        logger.error(`Get user error: ${error.message}`);
         next(error);
     }
 };
@@ -234,12 +257,15 @@ export const updateUser = async (req, res, next) => {
             });
         }
 
+        logger.info(`User updated: ${user.email}`);
+
         res.status(200).json({
             message: "User updated successfully",
             user
         });
 
     } catch (error) {
+        logger.error(`Update user error: ${error.message}`);
         next(error);
     }
 };
@@ -255,11 +281,14 @@ export const deleteUser = async (req, res, next) => {
             });
         }
 
+        logger.info(`User deleted: ${user.email}`);
+
         res.status(200).json({
             message: "User deleted successfully"
         });
 
     } catch (error) {
+        logger.error(`Delete user error: ${error.message}`);
         next(error);
     }
 };
