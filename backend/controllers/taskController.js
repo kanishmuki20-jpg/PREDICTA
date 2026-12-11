@@ -6,6 +6,14 @@ import logger from "../utils/logger.js";
 // CREATE TASK
 export const createTask = async (req, res, next) => {
     try {
+        const { title, description, status } = req.body;
+
+        if (!title) {
+            return res.status(400).json({
+                message: "Task title is required"
+            });
+        }
+
         let attachmentUrl = "";
         let attachmentPublicId = "";
 
@@ -16,9 +24,12 @@ export const createTask = async (req, res, next) => {
         }
 
         const task = await Task.create({
-            ...req.body,
+            title,
+            description,
+            status,
             attachmentUrl,
-            attachmentPublicId
+            attachmentPublicId,
+            user: req.user.id
         });
 
         const activity = {
@@ -44,10 +55,13 @@ export const createTask = async (req, res, next) => {
     }
 };
 
-// GET ALL TASKS
+// GET LOGGED-IN USER TASKS
 export const getTasks = async (req, res, next) => {
     try {
-        const tasks = await Task.find();
+        const tasks = await Task.find({
+            user: req.user.id
+        }).sort({ createdAt: -1 });
+
         res.status(200).json(tasks);
 
     } catch (error) {
@@ -58,7 +72,10 @@ export const getTasks = async (req, res, next) => {
 // GET TASK BY ID
 export const getTaskById = async (req, res, next) => {
     try {
-        const task = await Task.findById(req.params.id);
+        const task = await Task.findOne({
+            _id: req.params.id,
+            user: req.user.id
+        });
 
         if (!task) {
             return res.status(404).json({
@@ -76,7 +93,11 @@ export const getTaskById = async (req, res, next) => {
 // UPDATE TASK
 export const updateTask = async (req, res, next) => {
     try {
-        const updateData = { ...req.body };
+        const updateData = {
+            title: req.body.title,
+            description: req.body.description,
+            status: req.body.status
+        };
 
         if (req.file) {
             const result = await uploadToCloudinary(req.file.buffer);
@@ -85,10 +106,22 @@ export const updateTask = async (req, res, next) => {
             updateData.attachmentPublicId = result.public_id;
         }
 
-        const task = await Task.findByIdAndUpdate(
-            req.params.id,
+        Object.keys(updateData).forEach((key) => {
+            if (updateData[key] === undefined) {
+                delete updateData[key];
+            }
+        });
+
+        const task = await Task.findOneAndUpdate(
+            {
+                _id: req.params.id,
+                user: req.user.id
+            },
             updateData,
-            { new: true, runValidators: true }
+            {
+                new: true,
+                runValidators: true
+            }
         );
 
         if (!task) {
@@ -123,7 +156,10 @@ export const updateTask = async (req, res, next) => {
 // DELETE TASK
 export const deleteTask = async (req, res, next) => {
     try {
-        const task = await Task.findByIdAndDelete(req.params.id);
+        const task = await Task.findOneAndDelete({
+            _id: req.params.id,
+            user: req.user.id
+        });
 
         if (!task) {
             return res.status(404).json({

@@ -10,26 +10,24 @@ import {
     registerUser,
     loginUser,
     getProfile,
-    logoutUser
+    logoutUser,
+    updateBusinessProfile
 } from "../controllers/userController.js";
 
 import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// User Registration
+// Registration and Login
 router.post("/register", registerUser);
-
-// User Login
 router.post("/login", loginUser);
-
-// User Profile
-router.get("/profile", authMiddleware, getProfile);
-
-// User Logout
 router.post("/logout", logoutUser);
 
-// CRUD Routes
+// Logged-in User APIs
+router.get("/profile", authMiddleware, getProfile);
+router.put("/business-profile", authMiddleware, updateBusinessProfile);
+
+// User CRUD
 router.post("/", createUser);
 router.get("/", getUsers);
 router.get("/:id", getUserById);

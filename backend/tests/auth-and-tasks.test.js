@@ -98,11 +98,11 @@ const registration = {
     password: "correct-horse-battery"
 };
 
-const taskPayload = () => ({
+const taskPayload = userId => ({
     title: "Quarterly forecast",
     description: "Prepare the quarterly forecast",
     status: "Pending",
-    user: new mongoose.Types.ObjectId().toString()
+    user: userId.toString()
 });
 
 beforeAll(async () => {
@@ -239,9 +239,34 @@ describe("Authentication APIs", () => {
 });
 
 describe("Task CRUD APIs", () => {
+    let authenticatedClient;
+    let authenticatedUser;
+
+    beforeEach(async () => {
+        authenticatedClient = request.agent(app);
+        await authenticatedClient
+            .post("/api/users/register")
+            .send(registration)
+            .expect(201);
+        await authenticatedClient
+            .post("/api/users/login")
+            .send({
+                email: registration.email,
+                password: registration.password
+            })
+            .expect(200);
+        authenticatedUser = await User.findOne({ email: registration.email });
+    });
+
+    test("denies task access without a token", async () => {
+        await request(app)
+            .get("/api/tasks")
+            .expect(401);
+    });
+
     test("creates a task", async () => {
-        const payload = taskPayload();
-        const response = await request(app)
+        const payload = taskPayload(authenticatedUser._id);
+        const response = await authenticatedClient
             .post("/api/tasks")
             .send(payload)
             .expect(201);
@@ -255,9 +280,9 @@ describe("Task CRUD APIs", () => {
     });
 
     test("gets all tasks", async () => {
-        const task = await Task.create(taskPayload());
+        const task = await Task.create(taskPayload(authenticatedUser._id));
 
-        const response = await request(app)
+        const response = await authenticatedClient
             .get("/api/tasks")
             .expect(200);
 
@@ -266,9 +291,9 @@ describe("Task CRUD APIs", () => {
     });
 
     test("gets a task by ID", async () => {
-        const task = await Task.create(taskPayload());
+        const task = await Task.create(taskPayload(authenticatedUser._id));
 
-        const response = await request(app)
+        const response = await authenticatedClient
             .get(`/api/tasks/${task.id}`)
             .expect(200);
 
@@ -277,9 +302,9 @@ describe("Task CRUD APIs", () => {
     });
 
     test("updates a task", async () => {
-        const task = await Task.create(taskPayload());
+        const task = await Task.create(taskPayload(authenticatedUser._id));
 
-        const response = await request(app)
+        const response = await authenticatedClient
             .put(`/api/tasks/${task.id}`)
             .send({ title: "Updated forecast", status: "In Progress" })
             .expect(200);
@@ -292,9 +317,9 @@ describe("Task CRUD APIs", () => {
     });
 
     test("deletes a task", async () => {
-        const task = await Task.create(taskPayload());
+        const task = await Task.create(taskPayload(authenticatedUser._id));
 
-        const response = await request(app)
+        const response = await authenticatedClient
             .delete(`/api/tasks/${task.id}`)
             .expect(200);
 

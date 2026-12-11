@@ -23,30 +23,67 @@ const app = express();
 const httpServer = createServer(app);
 
 const PORT = process.env.PORT || 5000;
+const developmentOrigins = [
+    "http://localhost:5173",
+    "http://localhost:5174"
+];
+const configuredOrigins = (process.env.FRONTEND_URL || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean);
+const allowedOrigins = configuredOrigins.length
+    ? configuredOrigins
+    : process.env.NODE_ENV === "production"
+        ? []
+        : developmentOrigins;
+
+if (process.env.NODE_ENV === "production") {
+    if (!allowedOrigins.length) {
+        throw new Error("FRONTEND_URL must be set in production");
+    }
+
+    if (allowedOrigins.some(origin => !origin.startsWith("https://"))) {
+        throw new Error("FRONTEND_URL must contain HTTPS origins in production");
+    }
+}
 
 // Socket.io setup
 const io = new Server(httpServer, {
     cors: {
-        origin: [
-            "http://localhost:5173",
-            "http://localhost:5174"
-        ],
+        origin: allowedOrigins,
         credentials: true
+    },
+    allowRequest: (request, callback) => {
+        const origin = request.headers.origin;
+        callback(null, !origin || allowedOrigins.includes(origin));
     }
 });
 
 app.set("io", io);
+app.set("trust proxy", 1);
 
 // Middleware
 app.use(helmet());
 
 app.use(cors({
-    origin: [
-        "http://localhost:5173",
-        "http://localhost:5174"
-    ],
+    origin: (origin, callback) => {
+        callback(null, !origin || allowedOrigins.includes(origin));
+    },
     credentials: true
 }));
+
+app.use((req, res, next) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+        return next();
+    }
+
+    const origin = req.get("origin");
+    if (!origin || allowedOrigins.includes(origin)) {
+        return next();
+    }
+
+    return res.status(403).json({ message: "Origin is not allowed" });
+});
 
 app.use(express.json());
 app.use(cookieParser());
@@ -129,10 +166,17 @@ app.use("/api/ai", aiRoutes);
 app.use(errorHandler);
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-    connectDB();
+    const startServer = async () => {
+        await connectDB();
 
-    httpServer.listen(PORT, () => {
-        console.log(`Server is running on port ${PORT}`);
+        httpServer.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+    };
+
+    startServer().catch(error => {
+        console.error("Server startup failed:", error);
+        process.exit(1);
     });
 }
 

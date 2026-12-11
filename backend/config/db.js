@@ -2,12 +2,19 @@
 import mongoose from "mongoose";
 
 const connectDB = async () => {
+    const uri = process.env.MONGODB_URI || process.env.MONGO_URI;
+
+    if (!uri) {
+        throw new Error("MONGODB_URI must be set to connect to MongoDB");
+    }
+
     try {
-        await mongoose.connect("mongodb://127.0.0.1:27017/predicta");
+        await mongoose.connect(uri);
 
         console.log("MongoDB connected successfully");
     } catch (error) {
-        console.log("MongoDB connection failed:", error.message);
+        console.error("MongoDB connection failed:", error.message);
+        throw error;
     }
 };
 

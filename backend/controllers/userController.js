@@ -103,7 +103,7 @@ export const loginUser = async (req, res, next) => {
         res.cookie("token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
             maxAge: 24 * 60 * 60 * 1000
         });
 
@@ -148,7 +148,7 @@ export const logoutUser = (req, res) => {
     res.clearCookie("token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
-        sameSite: "lax"
+        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
     });
 
     logger.info("User logged out");
@@ -289,6 +289,54 @@ export const deleteUser = async (req, res, next) => {
 
     } catch (error) {
         logger.error(`Delete user error: ${error.message}`);
+        next(error);
+    }
+};
+
+
+// UPDATE LOGGED-IN USER BUSINESS PROFILE
+export const updateBusinessProfile = async (req, res, next) => {
+    try {
+        const {
+            businessName,
+            businessType,
+            startingRevenue,
+            monthlySales
+        } = req.body;
+
+        if (!businessName || !businessType) {
+            return res.status(400).json({
+                message: "Business name and type are required"
+            });
+        }
+
+        const user = await User.findByIdAndUpdate(
+            req.user.id,
+            {
+                businessName,
+                businessType,
+                startingRevenue,
+                monthlySales
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        ).select("-password");
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Business profile updated successfully",
+            user
+        });
+
+    } catch (error) {
         next(error);
     }
 };

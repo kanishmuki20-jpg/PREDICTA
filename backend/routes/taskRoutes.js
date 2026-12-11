@@ -10,8 +10,12 @@ import {
 } from "../controllers/taskController.js";
 
 import upload from "../middleware/upload.js";
+import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+// All task routes require login
+router.use(authMiddleware);
 
 router.post("/", upload.single("file"), createTask);
 router.get("/", getTasks);

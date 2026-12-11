@@ -14,7 +14,28 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true
+    },
+
+    // Business Profile
+    businessName: {
+        type: String,
+        default: ""
+    },
+    businessType: {
+        type: String,
+        default: ""
+    },
+    startingRevenue: {
+        type: Number,
+        default: 0,
+        min: 0
+    },
+    monthlySales: {
+        type: Number,
+        default: 0,
+        min: 0
     }
+
 }, {
     timestamps: true
 });
